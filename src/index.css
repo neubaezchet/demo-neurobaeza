@@ -1,0 +1,7 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; background: #080d1a; color: #fff; -webkit-font-smoothing: antialiased; }
+input, textarea, select, button { font-family: inherit; }
+input::placeholder, textarea::placeholder { color: rgba(255,255,255,0.22); }
+select option { background: #0d1529; color: #fff; }
+#root { min-height: 100vh; }
+@keyframes spin { to { transform: rotate(360deg) } }
