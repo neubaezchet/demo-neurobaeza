@@ -24,7 +24,7 @@ const COMO_CONOCIO = [
 
 const FEATURES = [
   { icon: Shield,   color: '#6366F1', label: 'Portal de administración', desc: 'Configura tu empresa, usuarios y reportes' },
-  { icon: FileText, color: '#10B981', label: 'Portal de validación',      desc: 'Revisa y aprueba incapacidades en tiempo real' },
+  { icon: FileText, color: '#10B981', label: 'Portal de validación y radicación', desc: 'Revisa y aprueba incapacidades en tiempo real' },
   { icon: Upload,   color: '#F59E0B', label: 'RopoGemini',                desc: 'Recepción digital de incapacidades médicas' },
   { icon: Clock,    color: '#EC4899', label: '3 horas completas',         desc: 'Tiempo suficiente para recorrer todo el flujo' },
 ]
@@ -55,7 +55,7 @@ const inputStyle = (hasError) => ({
   borderRadius: 10, fontSize: 14, color: '#fff', outline: 'none',
 })
 
-function PantallaExito({ nombre, empresa }) {
+function PantallaExito({ nombre }) {
   return (
     <div style={{ textAlign: 'center', padding: '8px 0' }}>
       <div style={{
@@ -66,23 +66,17 @@ function PantallaExito({ nombre, empresa }) {
         <CheckCircle2 size={36} color="#10B981" />
       </div>
       <h2 style={{ margin: '0 0 10px', fontSize: 22, fontWeight: 800, color: '#fff' }}>
-        ¡Solicitud recibida!
+        ¡Redirigiendo al registro!
       </h2>
       <p style={{ margin: '0 0 24px', fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.7 }}>
-        Hola <strong style={{ color: '#fff' }}>{nombre}</strong>, tu solicitud para{' '}
-        <strong style={{ color: '#fff' }}>{empresa}</strong> está en revisión.
-        <br />Te contactaremos en las próximas{' '}
-        <strong style={{ color: '#38BDF8' }}>24 horas</strong>.
+        Hola <strong style={{ color: '#fff' }}>{nombre}</strong>, estamos preparando tu acceso…
       </p>
       <div style={{
-        padding: '16px 18px', borderRadius: 12,
-        background: 'rgba(14,165,233,0.08)', border: '1px solid rgba(14,165,233,0.2)',
-        fontSize: 13, color: 'rgba(255,255,255,0.55)', lineHeight: 1.7, textAlign: 'left',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+        fontSize: 13, color: 'rgba(255,255,255,0.35)',
       }}>
-        <p style={{ margin: '0 0 6px', fontWeight: 700, color: '#38BDF8' }}>¿Qué sigue?</p>
-        <p style={{ margin: '0 0 3px' }}>1. Verificamos tu empresa y aprobamos el acceso.</p>
-        <p style={{ margin: '0 0 3px' }}>2. Recibes por correo tu link de registro personalizado.</p>
-        <p style={{ margin: 0 }}>3. Configuras tu empresa y exploras los 3 portales durante 3h.</p>
+        <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />
+        Conectando con el sistema de registro
       </div>
     </div>
   )
@@ -124,7 +118,7 @@ export default function App() {
     if (!validar()) return
     setLoading(true)
     try {
-      const res = await fetch(`${API_BASE}/demo/solicitar`, {
+      const res = await fetch(`${API_BASE}/demo/solicitar-auto`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -140,7 +134,16 @@ export default function App() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || `Error ${res.status}`)
+      if (!data.ok) {
+        if (data.ya_existe) {
+          setErrorGlobal('Ya existe una solicitud de demo para este correo. Revisa tu bandeja de entrada o contáctanos.')
+          return
+        }
+        throw new Error(data.mensaje || 'No se pudo procesar la solicitud.')
+      }
       setEnviado(true)
+      // Redirigir al wizard "Hola" después de 1.5s
+      setTimeout(() => { window.location.href = data.link_registro }, 1500)
     } catch (e) {
       setErrorGlobal(e.message || 'Error al enviar. Intenta de nuevo.')
     } finally {
@@ -261,7 +264,7 @@ export default function App() {
           position: 'sticky', top: 32,
         }}>
           {enviado ? (
-            <PantallaExito nombre={form.contacto_nombre} empresa={form.empresa_nombre} />
+            <PantallaExito nombre={form.contacto_nombre} />
           ) : (
             <>
               <h2 style={{ margin: '0 0 4px', fontSize: 17, fontWeight: 800, color: '#fff' }}>
