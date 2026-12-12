@@ -1,82 +1,69 @@
 import { useState } from 'react'
 import {
-  Building2, Users, Mail, Phone, Send, CheckCircle2,
-  AlertCircle, Loader2, ShieldCheck, Hash, FileText,
-  Clock, Shield, Upload, ChevronRight,
+  Building2, Users, Mail, Phone, Send, CheckCircle2, AlertCircle, Loader2,
+  ShieldCheck, Hash, FileText, Clock, Shield, Upload, ArrowRight, Lock,
+  BarChart3, Workflow, Palette, Layers,
 } from 'lucide-react'
+import './App.css'
 
-const API_BASE = 'https://web-production-95ed.up.railway.app'
+const API_BASE = import.meta.env.VITE_API_URL || 'https://web-production-95ed.up.railway.app'
 
 function validarNIT(nit) {
-  const solo = nit.replace(/[\s.\-]/g, '')
-  return /^\d{7,10}$/.test(solo)
+  return /^\d{7,10}$/.test(nit.replace(/[\s.\-]/g, ''))
 }
 
-const RANGOS_EMPLEADOS = ['1-10', '11-50', '51-200', '201-500', '500+']
+// Rangos orientados al mercado objetivo (empresas grandes). El backend acepta texto ≤ 20.
+const RANGOS_EMPLEADOS = ['Menos de 500', '500 - 2.000', '2.001 - 8.000', '8.001 - 20.000', 'Más de 20.000']
 
 const COMO_CONOCIO = [
-  { value: 'referido',  label: 'Me refirió alguien' },
-  { value: 'google',    label: 'Google / búsqueda web' },
-  { value: 'linkedin',  label: 'LinkedIn' },
-  { value: 'evento',    label: 'Evento o conferencia' },
-  { value: 'otro',      label: 'Otro' },
+  { value: 'referido', label: 'Referencia de un tercero' },
+  { value: 'google', label: 'Búsqueda en internet' },
+  { value: 'linkedin', label: 'LinkedIn' },
+  { value: 'evento', label: 'Evento o conferencia' },
+  { value: 'otro', label: 'Otro' },
 ]
 
-const FEATURES = [
-  { icon: Shield,   color: '#6366F1', label: 'Portal de administración', desc: 'Configura tu empresa, usuarios y reportes' },
-  { icon: FileText, color: '#10B981', label: 'Portal de validación y radicación', desc: 'Revisa y aprueba incapacidades en tiempo real' },
-  { icon: Upload,   color: '#F59E0B', label: 'RopoGemini',                desc: 'Recepción digital de incapacidades médicas' },
-  { icon: Clock,    color: '#EC4899', label: '3 horas completas',         desc: 'Tiempo suficiente para recorrer todo el flujo' },
+const MODULOS = [
+  { icon: Shield, tono: 'indigo', titulo: 'Portal de administración', desc: 'Configure su empresa, usuarios, permisos, bots y reportes.' },
+  { icon: FileText, tono: 'emerald', titulo: 'Portal de validación y radicación', desc: 'Revise, valide y radique incapacidades con trazabilidad completa.' },
+  { icon: Upload, tono: 'amber', titulo: 'RopoGemini', desc: 'Recepción digital de incapacidades para cada colaborador, desde el celular.' },
+  { icon: Palette, tono: 'pink', titulo: 'Marca propia por empresa', desc: 'Cada portal con su paleta, logo y enlace exclusivo.' },
 ]
 
-function Campo({ label, error, children }) {
+const FLUJO = [
+  { icon: Upload, titulo: 'Radicación', desc: 'El colaborador adjunta su certificado.' },
+  { icon: ShieldCheck, titulo: 'Validación', desc: 'El equipo verifica documentos soporte.' },
+  { icon: Workflow, titulo: 'Gestión', desc: 'Prórrogas, transcripción y recobro.' },
+  { icon: BarChart3, titulo: 'Reportes', desc: 'Tablero de control y novedades de nómina.' },
+]
+
+const PILARES = [
+  { icon: Layers, valor: '8.000+', etiqueta: 'colaboradores por empresa' },
+  { icon: Lock, valor: 'Ley 1581', etiqueta: 'protección de datos de salud' },
+  { icon: Clock, valor: '3 horas', etiqueta: 'de demostración completa' },
+]
+
+function Campo({ label, error, icon: Icono, children, ancho }) {
   return (
-    <div style={{ marginBottom: 16 }}>
-      <label style={{
-        display: 'block', fontSize: 11, fontWeight: 700, marginBottom: 6,
-        color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.08em',
-      }}>
-        {label}
-      </label>
-      {children}
-      {error && (
-        <p style={{ margin: '4px 0 0', fontSize: 11, color: '#F87171', display: 'flex', alignItems: 'center', gap: 4 }}>
-          <AlertCircle size={10} /> {error}
-        </p>
-      )}
+    <div className={`campo ${ancho ? 'campo--ancho' : ''}`}>
+      <label className="campo__label">{label}</label>
+      <div className={`campo__control ${Icono ? 'campo__control--icono' : ''} ${error ? 'campo__control--error' : ''}`}>
+        {Icono && <Icono size={14} className="campo__icono" aria-hidden />}
+        {children}
+      </div>
+      {error && <p className="campo__error"><AlertCircle size={11} /> {error}</p>}
     </div>
   )
 }
 
-const inputStyle = (hasError) => ({
-  width: '100%', padding: '11px 14px',
-  background: 'rgba(255,255,255,0.06)',
-  border: `1px solid ${hasError ? 'rgba(248,113,113,0.5)' : 'rgba(255,255,255,0.1)'}`,
-  borderRadius: 10, fontSize: 14, color: '#fff', outline: 'none',
-})
-
 function PantallaExito({ nombre }) {
   return (
-    <div style={{ textAlign: 'center', padding: '8px 0' }}>
-      <div style={{
-        width: 72, height: 72, borderRadius: '50%', margin: '0 auto 20px',
-        background: 'rgba(16,185,129,0.12)', border: '2px solid #10B981',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        <CheckCircle2 size={36} color="#10B981" />
-      </div>
-      <h2 style={{ margin: '0 0 10px', fontSize: 22, fontWeight: 800, color: '#fff' }}>
-        ¡Redirigiendo al registro!
-      </h2>
-      <p style={{ margin: '0 0 24px', fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.7 }}>
-        Hola <strong style={{ color: '#fff' }}>{nombre}</strong>, estamos preparando tu acceso…
-      </p>
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-        fontSize: 13, color: 'rgba(255,255,255,0.35)',
-      }}>
-        <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />
-        Conectando con el sistema de registro
+    <div className="exito">
+      <div className="exito__icono"><CheckCircle2 size={38} /></div>
+      <h2>Solicitud recibida</h2>
+      <p>Estimado(a) <strong>{nombre}</strong>, estamos preparando su acceso de demostración.</p>
+      <div className="exito__estado">
+        <Loader2 size={15} className="girar" /> Redirigiendo al registro de su empresa…
       </div>
     </div>
   )
@@ -84,13 +71,8 @@ function PantallaExito({ nombre }) {
 
 export default function App() {
   const [form, setForm] = useState({
-    empresa_nombre: '',
-    nit: '',
-    contacto_nombre: '',
-    contacto_email: '',
-    contacto_telefono: '',
-    cantidad_empleados: '',
-    como_conocio: '',
+    empresa_nombre: '', nit: '', contacto_nombre: '', contacto_email: '',
+    contacto_telefono: '', cantidad_empleados: '', como_conocio: '',
   })
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
@@ -101,13 +83,13 @@ export default function App() {
 
   const validar = () => {
     const errs = {}
-    if (!form.empresa_nombre.trim()) errs.empresa_nombre = 'Requerido'
-    if (!form.nit.trim()) errs.nit = 'Requerido'
-    else if (!validarNIT(form.nit)) errs.nit = 'Formato inválido. Ej: 900123456'
-    if (!form.contacto_nombre.trim()) errs.contacto_nombre = 'Requerido'
-    if (!form.contacto_email.trim()) errs.contacto_email = 'Requerido'
-    else if (!form.contacto_email.includes('@')) errs.contacto_email = 'Correo inválido'
-    if (!form.cantidad_empleados) errs.cantidad_empleados = 'Selecciona una opción'
+    if (!form.empresa_nombre.trim()) errs.empresa_nombre = 'Campo obligatorio'
+    if (!form.nit.trim()) errs.nit = 'Campo obligatorio'
+    else if (!validarNIT(form.nit)) errs.nit = 'Formato no válido. Ejemplo: 900123456'
+    if (!form.contacto_nombre.trim()) errs.contacto_nombre = 'Campo obligatorio'
+    if (!form.contacto_email.trim()) errs.contacto_email = 'Campo obligatorio'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contacto_email.trim())) errs.contacto_email = 'Correo electrónico no válido'
+    if (!form.cantidad_empleados) errs.cantidad_empleados = 'Seleccione una opción'
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -132,266 +114,157 @@ export default function App() {
           mensaje: form.cantidad_empleados,
         }),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.detail || `Error ${res.status}`)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.detail || 'No fue posible procesar la solicitud en este momento.')
       if (!data.ok) {
         if (data.ya_existe) {
-          setErrorGlobal('Ya existe una solicitud de demo para este correo. Revisa tu bandeja de entrada o contáctanos.')
+          setErrorGlobal('Ya existe una solicitud de demostración para este correo. Por favor, revise su bandeja de entrada.')
           return
         }
-        throw new Error(data.mensaje || 'No se pudo procesar la solicitud.')
+        throw new Error(data.mensaje || 'No fue posible procesar la solicitud.')
       }
       setEnviado(true)
-      // Redirigir al wizard "Hola" después de 1.5s
       setTimeout(() => { window.location.href = data.link_registro }, 1500)
-    } catch (e) {
-      setErrorGlobal(e.message || 'Error al enviar. Intenta de nuevo.')
+    } catch (err) {
+      setErrorGlobal(err.message || 'No fue posible enviar la solicitud. Inténtelo nuevamente.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: 'linear-gradient(160deg, #0a0f1e 0%, #0d1529 50%, #080d1a 100%)',
-    }}>
+    <div className="pagina">
+      <div className="fondo" aria-hidden>
+        <span className="orbe orbe--1" /><span className="orbe orbe--2" /><span className="orbe orbe--3" />
+        <span className="rejilla" />
+      </div>
 
-      {/* Header */}
-      <header style={{
-        padding: '18px 32px',
-        borderBottom: '1px solid rgba(255,255,255,0.06)',
-        display: 'flex', alignItems: 'center', gap: 10,
-        background: 'rgba(255,255,255,0.02)',
-      }}>
-        <div style={{
-          width: 34, height: 34, borderRadius: 9,
-          background: 'linear-gradient(135deg, #0EA5E9, #0284C7)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: '0 4px 14px rgba(14,165,233,0.35)',
-        }}>
-          <ShieldCheck size={17} color="#fff" />
+      <header className="encabezado">
+        <div className="marca">
+          <div className="marca__logo"><ShieldCheck size={18} /></div>
+          <span className="marca__nombre">Neurobaeza</span>
+          <span className="insignia">Demostración empresarial</span>
         </div>
-        <span style={{ fontWeight: 800, fontSize: 15, color: '#fff', letterSpacing: '-0.02em' }}>
-          NeuroBareza
-        </span>
-        <span style={{
-          marginLeft: 4, fontSize: 11, fontWeight: 600, padding: '2px 9px',
-          borderRadius: 99, background: 'rgba(14,165,233,0.1)',
-          border: '1px solid rgba(14,165,233,0.2)', color: '#38BDF8',
-        }}>
-          Demo gratuito
-        </span>
+        <a href="#solicitud" className="encabezado__cta">Solicitar acceso <ArrowRight size={14} /></a>
       </header>
 
-      {/* Main grid */}
-      <div style={{
-        maxWidth: 980, margin: '0 auto', padding: '52px 24px 80px',
-        display: 'grid', gridTemplateColumns: '1fr 1fr',
-        gap: 52, alignItems: 'start',
-      }}>
-
-        {/* Columna izquierda */}
-        <div>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6,
-            background: 'rgba(14,165,233,0.1)', border: '1px solid rgba(14,165,233,0.2)',
-            borderRadius: 99, padding: '4px 12px', marginBottom: 20,
-          }}>
-            <Clock size={11} color="#38BDF8" />
-            <span style={{ fontSize: 11, color: '#38BDF8', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-              3 horas · acceso completo
-            </span>
+      <main className="contenido">
+        <section className="hero">
+          <div className="pildora aparecer" style={{ '--d': '0ms' }}>
+            <span className="pulso" /> Acceso completo durante 3 horas
           </div>
-
-          <h1 style={{
-            fontSize: 'clamp(26px, 3.5vw, 40px)', fontWeight: 800,
-            lineHeight: 1.15, letterSpacing: '-0.03em', color: '#fff',
-            margin: '0 0 16px',
-          }}>
-            Prueba la gestión de incapacidades médicas en tu empresa
+          <h1 className="aparecer" style={{ '--d': '80ms' }}>
+            Gestión de incapacidades <span className="degradado">a escala empresarial</span>
           </h1>
-
-          <p style={{
-            fontSize: 15, color: 'rgba(255,255,255,0.4)',
-            lineHeight: 1.7, margin: '0 0 36px',
-          }}>
-            Explora el flujo completo: desde que el empleado sube su incapacidad
-            hasta que queda validada y radicada. Sin tarjeta de crédito.
+          <p className="hero__texto aparecer" style={{ '--d': '160ms' }}>
+            Recorra el flujo completo, desde la radicación por parte del colaborador hasta la
+            validación, el recobro y el reporte de novedades de nómina. Una plataforma diseñada
+            para organizaciones con miles de colaboradores.
           </p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {FEATURES.map(f => (
-              <div key={f.label} style={{
-                display: 'flex', alignItems: 'center', gap: 12,
-                padding: '12px 14px', borderRadius: 12,
-                background: 'rgba(255,255,255,0.03)',
-                border: '1px solid rgba(255,255,255,0.07)',
-              }}>
-                <div style={{
-                  width: 36, height: 36, borderRadius: 9, flexShrink: 0,
-                  background: `${f.color}18`, border: `1px solid ${f.color}28`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>
-                  <f.icon size={15} color={f.color} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <p style={{ margin: '0 0 1px', fontSize: 13, fontWeight: 700, color: '#fff' }}>
-                    {f.label}
-                  </p>
-                  <p style={{ margin: 0, fontSize: 11, color: 'rgba(255,255,255,0.35)' }}>
-                    {f.desc}
-                  </p>
-                </div>
-                <ChevronRight size={13} color="rgba(255,255,255,0.12)" />
+          <div className="pilares aparecer" style={{ '--d': '240ms' }}>
+            {PILARES.map(p => (
+              <div key={p.etiqueta} className="pilar">
+                <p.icon size={16} />
+                <div><strong>{p.valor}</strong><span>{p.etiqueta}</span></div>
               </div>
             ))}
           </div>
 
-          <p style={{ marginTop: 24, fontSize: 11, color: 'rgba(255,255,255,0.18)', lineHeight: 1.6 }}>
-            Los datos del demo se eliminan automáticamente al vencer.
-            Si decides contratar, tu configuración se transfiere sin re-registro.
-          </p>
-        </div>
+          <ol className="flujo aparecer" style={{ '--d': '320ms' }}>
+            {FLUJO.map((f, i) => (
+              <li key={f.titulo} className="flujo__paso" style={{ '--i': i }}>
+                <div className="flujo__icono"><f.icon size={16} /></div>
+                <strong>{f.titulo}</strong>
+                <span>{f.desc}</span>
+              </li>
+            ))}
+          </ol>
 
-        {/* Formulario */}
-        <div style={{
-          background: 'rgba(255,255,255,0.04)',
-          border: '1px solid rgba(255,255,255,0.09)',
-          borderRadius: 22, padding: '28px 26px',
-          backdropFilter: 'blur(12px)',
-          boxShadow: '0 20px 70px rgba(0,0,0,0.45)',
-          position: 'sticky', top: 32,
-        }}>
+          <div className="modulos">
+            {MODULOS.map((m, i) => (
+              <article key={m.titulo} className={`modulo modulo--${m.tono} aparecer`} style={{ '--d': `${400 + i * 70}ms` }}>
+                <div className="modulo__icono"><m.icon size={17} /></div>
+                <div>
+                  <h3>{m.titulo}</h3>
+                  <p>{m.desc}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <p className="nota">
+            Los datos de la demostración se eliminan automáticamente al finalizar el periodo.
+            Si su empresa decide contratar, la configuración se conserva sin necesidad de un nuevo registro.
+          </p>
+        </section>
+
+        <section id="solicitud" className="tarjeta aparecer" style={{ '--d': '200ms' }}>
           {enviado ? (
             <PantallaExito nombre={form.contacto_nombre} />
           ) : (
             <>
-              <h2 style={{ margin: '0 0 4px', fontSize: 17, fontWeight: 800, color: '#fff' }}>
-                Solicitar demo gratuito
-              </h2>
-              <p style={{ margin: '0 0 22px', fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>
-                Sin compromiso · Te respondemos en menos de 24h
-              </p>
+              <h2>Solicitar demostración</h2>
+              <p className="tarjeta__sub">Sin costo ni compromiso · Acceso inmediato tras el registro</p>
 
-              <form onSubmit={handleSubmit}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
+              <form onSubmit={handleSubmit} noValidate className="formulario">
+                <Campo label="Razón social *" error={errors.empresa_nombre} icon={Building2} ancho>
+                  <input value={form.empresa_nombre} onChange={e => set('empresa_nombre', e.target.value)} placeholder="Empresa XYZ S.A.S." autoComplete="organization" />
+                </Campo>
 
-                  <div style={{ gridColumn: '1 / -1' }}>
-                    <Campo label="Nombre de la empresa *" error={errors.empresa_nombre}>
-                      <div style={{ position: 'relative' }}>
-                        <Building2 size={13} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.3)' }} />
-                        <input value={form.empresa_nombre} onChange={e => set('empresa_nombre', e.target.value)} placeholder="Empresa XYZ S.A.S." style={{ ...inputStyle(errors.empresa_nombre), paddingLeft: 30 }} />
-                      </div>
-                    </Campo>
-                  </div>
+                <Campo label="NIT *" error={errors.nit} icon={Hash}>
+                  <input value={form.nit} onChange={e => set('nit', e.target.value)} placeholder="900123456" inputMode="numeric" />
+                  {form.nit && !errors.nit && validarNIT(form.nit) && <CheckCircle2 size={14} className="campo__ok" />}
+                </Campo>
 
-                  <Campo label="NIT *" error={errors.nit}>
-                    <div style={{ position: 'relative' }}>
-                      <Hash size={12} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.3)' }} />
-                      <input value={form.nit} onChange={e => set('nit', e.target.value)} placeholder="900123456" style={{ ...inputStyle(errors.nit), paddingLeft: 28 }} />
-                    </div>
-                    {form.nit && !errors.nit && validarNIT(form.nit) && (
-                      <p style={{ margin: '3px 0 0', fontSize: 10, color: '#34D399', display: 'flex', alignItems: 'center', gap: 3 }}>
-                        <CheckCircle2 size={9} /> Válido
-                      </p>
-                    )}
-                  </Campo>
+                <Campo label="Colaboradores *" error={errors.cantidad_empleados} icon={Users}>
+                  <select value={form.cantidad_empleados} onChange={e => set('cantidad_empleados', e.target.value)}>
+                    <option value="">Seleccione…</option>
+                    {RANGOS_EMPLEADOS.map(r => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </Campo>
 
-                  <Campo label="N.° empleados *" error={errors.cantidad_empleados}>
-                    <div style={{ position: 'relative' }}>
-                      <Users size={12} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.3)', pointerEvents: 'none' }} />
-                      <select value={form.cantidad_empleados} onChange={e => set('cantidad_empleados', e.target.value)} style={{ ...inputStyle(errors.cantidad_empleados), paddingLeft: 28, cursor: 'pointer', appearance: 'none', width: '100%' }}>
-                        <option value="">Seleccionar...</option>
-                        {RANGOS_EMPLEADOS.map(r => <option key={r} value={r}>{r}</option>)}
-                      </select>
-                    </div>
-                  </Campo>
+                <Campo label="Nombre completo del contacto *" error={errors.contacto_nombre} ancho>
+                  <input value={form.contacto_nombre} onChange={e => set('contacto_nombre', e.target.value)} placeholder="Nombre y apellidos" autoComplete="name" />
+                </Campo>
 
-                  <div style={{ gridColumn: '1 / -1' }}>
-                    <Campo label="Tu nombre completo *" error={errors.contacto_nombre}>
-                      <input value={form.contacto_nombre} onChange={e => set('contacto_nombre', e.target.value)} placeholder="Juan Rodríguez" style={inputStyle(errors.contacto_nombre)} />
-                    </Campo>
-                  </div>
+                <Campo label="Correo corporativo *" error={errors.contacto_email} icon={Mail}>
+                  <input type="email" value={form.contacto_email} onChange={e => set('contacto_email', e.target.value)} placeholder="nombre@empresa.com" autoComplete="email" />
+                </Campo>
 
-                  <Campo label="Correo *" error={errors.contacto_email}>
-                    <div style={{ position: 'relative' }}>
-                      <Mail size={12} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.3)' }} />
-                      <input type="email" value={form.contacto_email} onChange={e => set('contacto_email', e.target.value)} placeholder="juan@empresa.com" style={{ ...inputStyle(errors.contacto_email), paddingLeft: 28 }} />
-                    </div>
-                  </Campo>
+                <Campo label="Teléfono" icon={Phone}>
+                  <input value={form.contacto_telefono} onChange={e => set('contacto_telefono', e.target.value)} placeholder="+57 300 000 0000" autoComplete="tel" inputMode="tel" />
+                </Campo>
 
-                  <Campo label="Teléfono">
-                    <div style={{ position: 'relative' }}>
-                      <Phone size={12} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.3)' }} />
-                      <input value={form.contacto_telefono} onChange={e => set('contacto_telefono', e.target.value)} placeholder="+57 300 0000000" style={{ ...inputStyle(false), paddingLeft: 28 }} />
-                    </div>
-                  </Campo>
-
-                  <div style={{ gridColumn: '1 / -1' }}>
-                    <Campo label="¿Cómo nos conociste?">
-                      <select value={form.como_conocio} onChange={e => set('como_conocio', e.target.value)} style={{ ...inputStyle(false), cursor: 'pointer', appearance: 'none', width: '100%' }}>
-                        <option value="">Opcional...</option>
-                        {COMO_CONOCIO.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                      </select>
-                    </Campo>
-                  </div>
-                </div>
+                <Campo label="¿Cómo conoció Neurobaeza?" ancho>
+                  <select value={form.como_conocio} onChange={e => set('como_conocio', e.target.value)}>
+                    <option value="">Opcional</option>
+                    {COMO_CONOCIO.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </Campo>
 
                 {errorGlobal && (
-                  <div style={{
-                    display: 'flex', gap: 8, padding: '9px 12px', borderRadius: 9, marginBottom: 12,
-                    background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
-                    fontSize: 12, color: '#FCA5A5', alignItems: 'center',
-                  }}>
-                    <AlertCircle size={13} color="#F87171" style={{ flexShrink: 0 }} />
-                    {errorGlobal}
-                  </div>
+                  <div className="alerta" role="alert"><AlertCircle size={14} /> {errorGlobal}</div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  style={{
-                    width: '100%', padding: '12px', borderRadius: 11,
-                    cursor: loading ? 'not-allowed' : 'pointer',
-                    background: loading ? 'rgba(14,165,233,0.3)' : 'linear-gradient(135deg, #0EA5E9, #0284C7)',
-                    border: 'none', color: '#fff', fontWeight: 700, fontSize: 14,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-                    boxShadow: loading ? 'none' : '0 5px 20px rgba(14,165,233,0.4)',
-                  }}
-                >
+                <button type="submit" disabled={loading} className="boton">
                   {loading
-                    ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Enviando...</>
-                    : <><Send size={15} /> Solicitar demo gratuito</>
-                  }
+                    ? <><Loader2 size={16} className="girar" /> Enviando solicitud…</>
+                    : <><Send size={16} /> Solicitar demostración</>}
                 </button>
 
-                <p style={{ textAlign: 'center', margin: '10px 0 0', fontSize: 10, color: 'rgba(255,255,255,0.15)' }}>
-                  Sin tarjeta de crédito · Aprobación en menos de 24h · Datos eliminados al vencer
+                <p className="legal">
+                  <Lock size={11} /> Sus datos se tratan conforme a la Ley 1581 de 2012 y se eliminan al vencer la demostración.
                 </p>
               </form>
             </>
           )}
-        </div>
-      </div>
+        </section>
+      </main>
 
-      {/* Footer */}
-      <footer style={{
-        borderTop: '1px solid rgba(255,255,255,0.05)',
-        padding: '18px 24px', textAlign: 'center',
-        fontSize: 11, color: 'rgba(255,255,255,0.15)',
-      }}>
-        NeuroBareza © {new Date().getFullYear()} — Gestión de incapacidades médicas · Colombia
+      <footer className="pie">
+        Neurobaeza © {new Date().getFullYear()} · Gestión de incapacidades médicas · Colombia
       </footer>
-
-      <style>{`
-        @media (max-width: 680px) {
-          div[style*="grid-template-columns: 1fr 1fr"] {
-            grid-template-columns: 1fr !important;
-          }
-        }
-      `}</style>
     </div>
   )
 }
