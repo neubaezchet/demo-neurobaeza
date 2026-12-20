@@ -19,8 +19,6 @@ html,body{height:100%;background:#0B1220;overflow:hidden;font-family:"Segoe UI",
   background:rgba(15,23,42,.9);color:#fff;font-size:34px;font-weight:600;line-height:1.35;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);
   opacity:0;transition:opacity .4s}
 #narracion.on{opacity:1}
-/* Escenas con el celular: la narración va al costado izquierdo para no tapar el final del formulario. */
-#narracion.lado{left:110px;bottom:auto;top:50%;transform:translateY(-50%);width:500px;max-width:500px;text-align:left;font-size:36px;line-height:1.4}
 #narracion span{display:inline-block;animation:sube .5s ease-out}
 @keyframes sube{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* cursor */
@@ -308,10 +306,7 @@ body.grabando #controles{display:none}
   let corrida = 0;
   const viva = (n) => { if (n !== corrida) throw new Error('reinicio'); };
 
-  function escena(id) {
-    document.querySelectorAll('.escena').forEach((s) => s.classList.toggle('on', s.id === id));
-    $('narracion').classList.toggle('lado', !!document.querySelector(`#${id} .celular`));
-  }
+  function escena(id) { document.querySelectorAll('.escena').forEach((s) => s.classList.toggle('on', s.id === id)); }
   function camara(escala = 1, x = 0, y = 0) { $('camara').style.transform = `translate(${x}px,${y}px) scale(${escala})`; }
   function narrar(t) {
     const n = $('narracion');
